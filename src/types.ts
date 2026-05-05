@@ -31,7 +31,7 @@ export interface Ad {
   imageUrl: string;
   linkUrl: string;
   active: boolean;
-  clickCount: number;
-  viewCount: number;
-  createdAt: any;
+  click_count: number;
+  view_count: number;
+  created_at: any;
 }

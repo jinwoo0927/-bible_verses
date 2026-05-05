@@ -143,21 +143,19 @@ export default function Admin() {
       let finalImageUrl = newAd.imageUrl;
 
       if (adImage) {
-        const formData = new FormData();
-        formData.append('image', adImage);
+        const fileName = `ads/${Date.now()}_${adImage.name.replace(/\s+/g, '_')}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('images')
+          .upload(fileName, adImage);
 
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData,
-        });
+        if (uploadError) throw uploadError;
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || '업로드 실패');
-        }
+        const { data: { publicUrl } } = supabase.storage
+          .from('images')
+          .getPublicUrl(fileName);
 
-        const data = await response.json();
-        finalImageUrl = data.url;
+        finalImageUrl = publicUrl;
       }
 
       const { error } = await supabase.from('ads').insert([{

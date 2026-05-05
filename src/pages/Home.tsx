@@ -218,7 +218,7 @@ export default function Home() {
           <div className="mt-16 px-6 space-y-8">
             {activeAds.length > 0 && (
               <div onClick={() => handleAdClick(activeAds[0].id, activeAds[0].link_url)} onMouseEnter={() => handleAdView(activeAds[0].id)} className="w-full aspect-[21/9] rounded-[32px] overflow-hidden border-2 border-primary/10 shadow-sm cursor-pointer relative group">
-                <img src={activeAds[0].imageUrl} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                <img src={activeAds[0].image_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent flex flex-col justify-end p-6">
                    <div className="flex justify-between items-center">
                      <p className="text-white font-bold text-sm">{activeAds[0].title}</p>

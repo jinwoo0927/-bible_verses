@@ -40,7 +40,7 @@ export default function Admin() {
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
 
   const [showAddAd, setShowAddAd] = useState(false);
-  const [newAd, setNewAd] = useState({ title: '', imageUrl: '', linkUrl: '', active: true });
+  const [newAd, setNewAd] = useState({ title: '', image_url: '', link_url: '', active: true });
   const [adImage, setAdImage] = useState<File | null>(null);
   const [adImagePreview, setAdImagePreview] = useState<string | null>(null);
 
@@ -133,14 +133,14 @@ export default function Admin() {
 
   const handleAddAd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAd.linkUrl || (!newAd.imageUrl && !adImage)) {
+    if (!newAd.link_url || (!newAd.image_url && !adImage)) {
       alert('광고 이미지와 링크 주소를 입력해 주세요.');
       return;
     }
 
     setSubmitting(true);
     try {
-      let finalImageUrl = newAd.imageUrl;
+      let finalImageUrl = newAd.image_url;
 
       if (adImage) {
         const fileName = `ads/${Date.now()}_${adImage.name.replace(/\s+/g, '_')}`;
@@ -160,8 +160,8 @@ export default function Admin() {
 
       const { error } = await supabase.from('ads').insert([{
         title: newAd.title,
-        imageUrl: finalImageUrl,
-        linkUrl: newAd.linkUrl,
+        image_url: finalImageUrl,
+        link_url: newAd.link_url,
         active: newAd.active,
         click_count: 0,
         view_count: 0
@@ -169,7 +169,7 @@ export default function Admin() {
 
       if (error) throw error;
       
-      setNewAd({ title: '', imageUrl: '', linkUrl: '', active: true });
+      setNewAd({ title: '', image_url: '', link_url: '', active: true });
       setAdImage(null);
       setAdImagePreview(null);
       setShowAddAd(false);
@@ -318,7 +318,7 @@ export default function Admin() {
               {ads.map(ad => (
                 <div key={ad.id} className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex flex-col gap-4">
                   <div className="flex gap-4">
-                    <img src={ad.imageUrl} className="w-20 h-20 object-cover rounded-xl bg-slate-100" />
+                    <img src={ad.image_url} className="w-20 h-20 object-cover rounded-xl bg-slate-100" />
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-start">
                         <h3 className="font-bold text-slate-800 truncate">{ad.title || '배너'}</h3>
@@ -326,7 +326,7 @@ export default function Admin() {
                           <Trash2 size={14} />
                         </button>
                       </div>
-                      <p className="text-[10px] text-slate-400 truncate mb-2">{ad.linkUrl}</p>
+                      <p className="text-[10px] text-slate-400 truncate mb-2">{ad.link_url}</p>
                       <button 
                         onClick={() => toggleAdActive(ad.id, ad.active)}
                         className={`text-[10px] px-2 py-0.5 rounded-full font-black uppercase tracking-widest ${ad.active ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-400'}`}
@@ -358,7 +358,7 @@ export default function Admin() {
                   <span className="text-[10px] text-slate-300">{formatDate((inquiry as any).created_at)}</span>
                 </div>
                 <p className="font-bold text-slate-800 mb-1">{inquiry.content}</p>
-                <p className="text-xs text-slate-400">{inquiry.userEmail || '익명 사용자'}</p>
+                <p className="text-xs text-slate-400">{inquiry.user_email || '익명 사용자'}</p>
               </div>
             ))}
           </div>
@@ -431,9 +431,9 @@ export default function Admin() {
                   <p className="text-[10px] text-slate-400 font-bold ml-2">또는 이미지 URL</p>
                   <input 
                     placeholder="https://..."
-                    value={newAd.imageUrl}
+                    value={newAd.image_url}
                     onChange={e => {
-                      setNewAd(p => ({ ...p, imageUrl: e.target.value }));
+                      setNewAd(p => ({ ...p, image_url: e.target.value }));
                       setAdImage(null);
                       setAdImagePreview(null);
                     }}
@@ -442,8 +442,8 @@ export default function Admin() {
                 </div>
                 <input 
                   placeholder="링크 URL"
-                  value={newAd.linkUrl}
-                  onChange={e => setNewAd(p => ({ ...p, linkUrl: e.target.value }))}
+                  value={newAd.link_url}
+                  onChange={e => setNewAd(p => ({ ...p, link_url: e.target.value }))}
                   className="w-full h-14 px-6 bg-slate-50 rounded-2xl outline-none font-medium"
                 />
               </div>

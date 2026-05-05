@@ -13,7 +13,7 @@ export default function Inquiry() {
   const [inquiryData, setInquiryData] = useState({
     type: 'General Inquiry',
     content: '',
-    userEmail: ''
+    user_email: ''
   });
 
   const handleSubmit = async (e: FormEvent) => {
@@ -23,7 +23,7 @@ export default function Inquiry() {
       const { error } = await supabase.from('inquiries').insert([{
         type: inquiryData.type,
         content: inquiryData.content,
-        userEmail: inquiryData.userEmail,
+        user_email: inquiryData.user_email,
         status: 'pending'
       }]);
       if (error) throw error;
@@ -68,7 +68,7 @@ export default function Inquiry() {
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-4">이메일 (답변용)</label>
-                <input type="email" placeholder="name@example.com" value={inquiryData.userEmail} onChange={e => setInquiryData(prev => ({ ...prev, userEmail: e.target.value }))} className="w-full h-16 px-6 bg-slate-50 rounded-3xl border border-slate-100 font-bold outline-none" />
+                <input type="email" placeholder="name@example.com" value={inquiryData.user_email} onChange={e => setInquiryData(prev => ({ ...prev, user_email: e.target.value }))} className="w-full h-16 px-6 bg-slate-50 rounded-3xl border border-slate-100 font-bold outline-none" />
               </div>
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-4">{t('inquiry.content')}</label>

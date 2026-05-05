@@ -1,0 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Serif KR", serif;
+
+  --color-primary: #2b8cee;
+  --color-background-light: #f6f7f8;
+  --color-background-dark: #101922;
+
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+
+  /* Theme Variables */
+  --app-bg: white;
+  --app-text: var(--color-slate-900);
+}
+
+/* Enable class-based dark mode for dark: utility classes */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --app-bg: var(--color-slate-950);
+  --app-text: var(--color-slate-100);
+}
+
+@layer base {
+  body {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    @apply font-sans transition-colors duration-300;
+  }
+}
+
+.markdown-body {
+  @apply font-display leading-relaxed;
+}

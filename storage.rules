@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /ads/{allPaths=**} {
+      // 광고 이미지는 공개적으로 읽고 쓸 수 있게 허용 (익명 로그인 이슈 대응)
+      allow read: if true;
+      allow write: if true; 
+    }
+    match /{allPaths=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

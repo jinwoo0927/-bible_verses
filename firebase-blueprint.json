@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "Verse": {
+      "title": "Bible Verse",
+      "description": "A single bible verse with translation and image",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "description": "The verse text in Korean" },
+        "ref": { "type": "string", "description": "The verse reference in Korean" },
+        "engText": { "type": "string", "description": "The verse text in English" },
+        "engRef": { "type": "string", "description": "The verse reference in English" },
+        "img": { "type": "string", "description": "URL to the background image" },
+        "order": { "type": "integer", "description": "Used for sequencing (1-365)" }
+      },
+      "required": ["text", "ref", "engText", "engRef", "img"]
+    },
+    "Favorite": {
+      "title": "Favorite Verse",
+      "description": "A verse favorited by a user",
+      "type": "object",
+      "properties": {
+        "verseId": { "type": "string", "description": "ID of the favorited verse" },
+        "userId": { "type": "string", "description": "UID of the user" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["verseId", "userId", "createdAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "App announcements and notices",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Customer Inquiry",
+      "description": "1:1 user inquiries",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "content": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "replied"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "adminNote": { "type": "string" }
+      },
+      "required": ["type", "content", "status", "createdAt"]
+    },
+    "Ad": {
+      "title": "Advertisement",
+      "description": "Ad management for links and images",
+      "type": "object",
+      "properties": {
+        "imageUrl": { "type": "string" },
+        "linkUrl": { "type": "string" },
+        "title": { "type": "string" },
+        "active": { "type": "boolean" },
+        "clickCount": { "type": "integer" },
+        "viewCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "linkUrl", "active", "clickCount", "viewCount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/verses/{verseId}": {
+      "schema": "Verse",
+      "description": "Collection of all available verses"
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "User's favorited verses"
+    },
+    "/notices/{noticeId}": {
+      "schema": "Notice",
+      "description": "App announcements"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "User feedback and inquiries"
+    },
+    "/ads/{adId}": {
+      "schema": "Ad",
+      "description": "Advertisement banners"
+    }
+  }
+}

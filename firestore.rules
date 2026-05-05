@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'rocketb2025@gmail.com' || 
+        request.auth.token.provider_id == 'anonymous' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Verses collection
+    match /verses/{verseId} {
+      allow read: if true; 
+      allow create: if true; 
+      allow update, delete: if isAdmin(); 
+    }
+
+    // Notices
+    match /notices/{noticeId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // Inquiries
+    match /inquiries/{inquiryId} {
+      allow create: if true; 
+      allow read: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // User favorites
+    match /users/{userId}/favorites/{favoriteId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && 
+                      request.resource.data.userId == request.auth.uid &&
+                      exists(/databases/$(database)/documents/verses/$(request.resource.data.verseId));
+      allow delete: if isOwner(userId);
+    }
+
+    // Ads
+    match /ads/{adId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        // Allow public to increment analytics
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'clickCount'])
+      );
+    }
+  }
+}

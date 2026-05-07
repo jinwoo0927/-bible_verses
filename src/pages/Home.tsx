@@ -1,6 +1,7 @@
-import { Menu, Bell, Library, Share2, Copy, Check, Heart, Quote, ChevronRight, ExternalLink, ThumbsUp, MessageCircle } from 'lucide-react';
+import { Menu, Bell, Library, Share2, Copy, Check, Heart, Quote, ChevronRight, ExternalLink, ThumbsUp, MessageCircle, Download } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { toPng } from 'html-to-image';
 import { getDailyVerseFromSupabase } from '../services/verseService';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +14,7 @@ export default function Home() {
   const { isFavorite, toggleFavorite } = useFavorites();
   const [page, setPage] = useState(0); 
   const [dailyVerse, setDailyVerse] = useState<any>(null);
+  const [latestNotice, setLatestNotice] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -22,6 +24,8 @@ export default function Home() {
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [activeAds, setActiveAds] = useState<any[]>([]);
   const [viewedAds, setViewedAds] = useState<Set<string>>(new Set());
+  const verseCardRef = useRef<HTMLDivElement>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const fetchAds = async () => {
     try {
@@ -73,6 +77,20 @@ export default function Home() {
     }
   };
 
+  const fetchNotice = async () => {
+    try {
+      const { data } = await supabase
+        .from('notices')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+      if (data) setLatestNotice(data);
+    } catch (err) {
+      console.error("Notice fetch failed:", err);
+    }
+  };
+
   const fetchVerse = async () => {
     setLoading(true);
     setImgError(false);
@@ -81,6 +99,7 @@ export default function Home() {
       setDailyVerse(verse);
       await fetchRecentVerses();
       await fetchAds();
+      await fetchNotice();
     } catch (error) {
       console.error("Error fetching verse:", error);
     } finally {
@@ -103,6 +122,29 @@ export default function Home() {
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy: ', err);
+    }
+  };
+
+  const handleSaveImage = async () => {
+    if (!verseCardRef.current) return;
+    setIsSaving(true);
+    try {
+      const dataUrl = await toPng(verseCardRef.current, { 
+        cacheBust: true, 
+        backgroundColor: '#ffffff',
+        filter: (node) => {
+           return !(node instanceof HTMLElement && node.classList.contains('no-export'));
+        }
+      });
+      const link = document.createElement('a');
+      link.download = `verse.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to save image:', err);
+      alert('이미지 저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -170,44 +212,68 @@ export default function Home() {
         ) : dailyVerse && (
           <AnimatePresence mode="wait">
             {page === 0 ? (
-              <motion.div key="verse" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="flex-1 flex flex-col px-6 space-y-10">
-                <div className="relative aspect-[4/5] w-full rounded-[40px] overflow-hidden shadow-lg border-4 border-white dark:border-slate-800 bg-slate-50">
-                  <img src={imgError ? "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=80" : dailyVerse.img} alt="" className="w-full h-full object-cover" onError={() => setImgError(true)} />
-                  <div className="absolute inset-y-0 right-0 flex items-center px-4">
-                    <button onClick={() => setPage(1)} className="w-12 h-12 bg-white/30 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/20">
-                      <ChevronRight size={28} strokeWidth={3} />
-                    </button>
-                  </div>
-                  <button onClick={() => toggleFavorite(dailyVerse.id)} className={`absolute top-6 right-6 w-12 h-12 rounded-2xl flex items-center justify-center backdrop-blur-md ${isFavorite(dailyVerse.id) ? 'bg-red-500 text-white' : 'bg-white/20 text-white border border-white/20'}`}>
-                    <Heart size={24} fill={isFavorite(dailyVerse.id) ? "currentColor" : "none"} strokeWidth={2.5} />
-                  </button>
-                </div>
-
-                <div className="px-2 space-y-8 text-center flex flex-col items-center">
-                  <Quote size={32} className="text-primary/20" />
-                  <div className="space-y-6">
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-[1.6] break-keep">{dailyVerse.text}</h2>
-                    <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                      <p className="text-slate-500 dark:text-slate-400 italic text-[15px]">{dailyVerse.engText}</p>
-                      <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">{dailyVerse.engRef}</p>
+              <motion.div key="verse" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="flex-1 flex flex-col px-6 space-y-8">
+                <div ref={verseCardRef} className="bg-white dark:bg-slate-950 pb-8 pt-4 rounded-[40px] flex flex-col items-center">
+                  <div className="relative aspect-[4/5] w-full rounded-[40px] overflow-hidden shadow-lg border-4 border-white dark:border-slate-800 bg-slate-50">
+                    <img 
+                      src={(!dailyVerse.img || imgError) ? "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1200&q=80" : dailyVerse.img} 
+                      alt="" 
+                      className="w-full h-full object-cover" 
+                      crossOrigin="anonymous"
+                      onError={() => setImgError(true)} 
+                    />
+                    <div className="no-export absolute inset-y-0 right-0 flex items-center px-4">
+                      <button onClick={() => setPage(1)} className="w-12 h-12 bg-white/30 backdrop-blur-md rounded-full flex items-center justify-center text-white border border-white/20">
+                        <ChevronRight size={28} strokeWidth={3} />
+                      </button>
                     </div>
-                  </div>
-                  <p className="text-primary font-black text-xs tracking-[0.3em] uppercase">{dailyVerse.ref}</p>
-                  
-                  <div className="flex w-full gap-4 pt-6">
-                    <button onClick={handleCopy} className={`flex-1 h-16 rounded-3xl flex items-center justify-center gap-3 border ${copied ? 'bg-green-50 text-green-600 border-green-100' : 'bg-slate-50 text-slate-700 border-slate-100'}`}>
-                      {copied ? <Check size={20} /> : <Copy size={20} />}
-                      <span className="text-sm font-bold">{copied ? t('home.copy_success') : '복사하기'}</span>
+                    <button onClick={() => toggleFavorite(dailyVerse.id)} className={`no-export absolute top-6 right-6 w-12 h-12 rounded-2xl flex items-center justify-center backdrop-blur-md ${isFavorite(dailyVerse.id) ? 'bg-red-500 text-white' : 'bg-white/20 text-white border border-white/20'}`}>
+                      <Heart size={24} fill={isFavorite(dailyVerse.id) ? "currentColor" : "none"} strokeWidth={2.5} />
                     </button>
-                    <button onClick={() => {/* Simple Share Logic */}} className="w-16 h-16 bg-primary text-white rounded-3xl flex items-center justify-center"><Share2 size={24} /></button>
                   </div>
+
+                  <div className="px-2 pt-8 space-y-8 text-center flex flex-col items-center w-full">
+                    <Quote size={32} className="text-primary/20" />
+                    <div className="space-y-6">
+                      <h2 className="text-2xl font-bold text-slate-900 dark:text-white leading-[1.6] break-keep">{dailyVerse.text}</h2>
+                      <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                        <p className="text-slate-500 dark:text-slate-400 italic text-[15px]">{dailyVerse.engText}</p>
+                        <p className="text-slate-400 text-[10px] uppercase font-black tracking-widest">{dailyVerse.engRef}</p>
+                      </div>
+                    </div>
+                    <p className="text-primary font-black text-xs tracking-[0.3em] uppercase">{dailyVerse.ref}</p>
+                  </div>
+                </div>
+                  
+                <div className="flex w-full gap-3 pt-2">
+                  <button onClick={handleCopy} className={`flex-1 h-14 rounded-2xl flex items-center justify-center gap-2 border ${copied ? 'bg-green-50 text-green-600 border-green-100' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'}`}>
+                    {copied ? <Check size={18} /> : <Copy size={18} />}
+                    <span className="text-[13px] font-bold">{copied ? t('home.copy_success') : '복사하기'}</span>
+                  </button>
+                  <button onClick={handleSaveImage} disabled={isSaving} className="w-14 h-14 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-center">
+                    {isSaving ? <div className="w-5 h-5 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" /> : <Download size={20} />}
+                  </button>
+                  <button onClick={() => {/* Simple Share Logic */}} className="w-14 h-14 bg-primary text-white rounded-2xl flex items-center justify-center"><Share2 size={20} /></button>
                 </div>
               </motion.div>
             ) : (
               <div className="flex-1 px-6">
-                <div className="h-full bg-slate-50 rounded-[40px] flex flex-col items-center justify-center p-10 text-center gap-6">
-                  <h3 className="text-2xl font-bold">새로운 소식을<br/>준비 중입니다</h3>
-                  <button onClick={() => setPage(0)} className="px-8 py-4 bg-slate-900 text-white rounded-2xl font-bold">돌아가기</button>
+                <div className="h-full bg-slate-50 dark:bg-slate-900 rounded-[40px] flex flex-col items-center justify-center p-10 text-center gap-6 border-4 border-white dark:border-slate-800 transition-colors">
+                  {latestNotice ? (
+                    <>
+                      <div className="space-y-4">
+                        <div className="inline-block px-4 py-1.5 bg-primary/10 text-primary rounded-full text-[10px] font-black uppercase tracking-widest">Notice</div>
+                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white leading-tight break-keep">{latestNotice.title}</h3>
+                        <p className="text-slate-500 line-clamp-3 text-sm">{latestNotice.content}</p>
+                      </div>
+                      <button onClick={() => navigate(`/notice/${latestNotice.id}`)} className="px-8 py-4 bg-primary text-white rounded-2xl font-bold shadow-lg shadow-primary/20">자세히 보기</button>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-2xl font-bold text-slate-900 dark:text-white">새로운 소식을<br/>준비 중입니다</h3>
+                      <button onClick={() => setPage(0)} className="px-8 py-4 bg-slate-900 dark:bg-slate-800 text-white rounded-2xl font-bold">돌아가기</button>
+                    </>
+                  )}
                 </div>
               </div>
             )}

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Heart, Share2, Quote, Copy, Library } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, Heart, Share2, Quote, Copy, Library, Download } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../context/LanguageContext';
 import { useFavorites } from '../hooks/useFavorites';
 import { motion, AnimatePresence } from 'motion/react';
+import { toPng } from 'html-to-image';
 
 export default function VerseDetail() {
   const { id } = useParams();
@@ -14,6 +15,8 @@ export default function VerseDetail() {
   const [verse, setVerse] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const verseCardRef = useRef<HTMLDivElement>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const fetchVerse = async () => {
@@ -42,6 +45,29 @@ export default function VerseDetail() {
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy', err);
+    }
+  };
+
+  const handleSaveImage = async () => {
+    if (!verseCardRef.current) return;
+    setIsSaving(true);
+    try {
+      const dataUrl = await toPng(verseCardRef.current, { 
+        cacheBust: true, 
+        backgroundColor: '#ffffff',
+        filter: (node) => {
+           return !(node instanceof HTMLElement && node.classList.contains('no-export'));
+        }
+      });
+      const link = document.createElement('a');
+      link.download = `verse-${verse?.id || 'save'}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('Failed to save image:', err);
+      alert('이미지 저장에 실패했습니다.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -78,9 +104,9 @@ export default function VerseDetail() {
       </header>
       <main className="flex-1 px-5 pt-8 pb-32">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
-          <div className="bg-white dark:bg-slate-900 rounded-[40px] overflow-hidden shadow-lg border border-slate-50 relative">
+          <div ref={verseCardRef} className="bg-white dark:bg-slate-900 rounded-[40px] overflow-hidden shadow-lg border border-slate-50 relative">
             <div className="relative h-[40vh] min-h-[300px] overflow-hidden bg-slate-100">
-              <img src={verse.img} className="w-full h-full object-cover" />
+              <img src={verse.img} crossOrigin="anonymous" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               <div className="absolute bottom-8 left-0 right-0 px-8 text-center">
                 <p className="text-white/90 font-bold text-xs tracking-[0.4em] uppercase">{language === 'KO' ? verse.ref : verse.engRef}</p>
@@ -98,11 +124,14 @@ export default function VerseDetail() {
               </div>
             </div>
           </div>
-          <div className="flex gap-4 px-1">
+          <div className="flex w-full gap-3 px-1">
             <button onClick={handleCopy} className="flex-1 h-16 bg-white dark:bg-slate-900 font-black rounded-3xl flex items-center justify-center gap-3 border border-slate-50 shadow-sm relative">
               <Copy size={18} className="text-primary" />
               <span className="text-sm">{language === 'KO' ? '복사하기' : 'Copy'}</span>
               <AnimatePresence>{copied && <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: -50 }} className="absolute bg-slate-900 text-white text-[10px] px-4 py-2 rounded-full whitespace-nowrap font-black">Copied!</motion.div>}</AnimatePresence>
+            </button>
+            <button onClick={handleSaveImage} disabled={isSaving} className="w-16 h-16 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-50 rounded-3xl flex items-center justify-center shadow-sm">
+              {isSaving ? <div className="w-5 h-5 border-2 border-slate-300 border-t-slate-700 rounded-full animate-spin" /> : <Download size={22} />}
             </button>
             <button className="w-16 h-16 bg-primary text-white rounded-3xl flex items-center justify-center"><Share2 size={24} strokeWidth={2.5} /></button>
           </div>
